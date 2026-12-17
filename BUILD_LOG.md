@@ -5,3 +5,11 @@
 **Learned:** Next.js 16 (`create-next-app@16.5.2`) uses typed `LayoutProps<"/">` in `src/app/layout.tsx` and Tailwind v4 `@theme inline` CSS tokens out of the box, requiring a careful check of generated project conventions before adding components.
 **Stuck on:** Nothing blocking today; keeping Day 1 strictly scoped to project setup, CI, documentation placeholders, and the landing shell before implementing deterministic pricing math on Day 2.
 **Tomorrow:** Document verified provider pricing and model tiers, then implement the deterministic TypeScript cost engine in `src/lib/cost-engine/` with unit tests.
+
+## Day 2
+2026-12-17
+**Hours worked:** 3
+**Shipped today:** Verified live December 2026 API pricing across 20 models from 6 providers (OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, Together AI) in `PRICING_SOURCES.md`; classified all 20 models across 6 task types in `MODEL_TIERS.md` backed by LMArena, SWE-bench, LiveCodeBench, and MMLU-Pro; implemented the 100% deterministic TypeScript cost engine (`types.ts`, `models.ts`, `calculator.ts`) with sequential non-double-counting levers (model downgrade, prompt caching, batch pricing on non-cached spend, 25% non-batch smart routing, and 20% Meterline committed capacity); and wrote 10 unit tests in `src/lib/cost-engine/__tests__/calculator.test.ts`.
+**Learned:** Separating cached prefix spend from non-cached input/output spend cleanly prevents batch discounts and prompt caching from stacking invalidly, and Groq's transition of Llama models to Contact Sales makes Together AI the transparent serverless source for open-weight Llama pricing.
+**Stuck on:** DeepSeek does not publish a separate 50% Batch API tier (using a 50% Off-Peak window instead), so we explicitly set `batchDiscountRate: 0` on conservative Peak rates in `models.ts` and documented the Off-Peak schedule in `PRICING_SOURCES.md`.
+**Tomorrow:** Build the interactive Manual Workload Form and results dashboard (charts + per-lever breakdown), plus Plain-English Intake (`/api/intake`) with Zod validation, IP rate limiting, daily spend cap, and manual-form fallback.
