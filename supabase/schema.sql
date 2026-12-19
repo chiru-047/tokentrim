@@ -43,6 +43,10 @@ alter table public.reports enable row level security;
 alter table public.leads enable row level security;
 alter table public.intake_daily_spend enable row level security;
 
+revoke all on table public.reports, public.leads, public.intake_daily_spend from public, anon, authenticated;
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.reports, public.leads, public.intake_daily_spend to service_role;
+
 -- Atomic daily spend reservation & reconciliation RPCs so concurrent
 -- serverless /api/intake calls cannot race past the daily USD cap.
 create or replace function public.reserve_intake_spend(
