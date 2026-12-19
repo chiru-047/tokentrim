@@ -9,7 +9,6 @@ import {
   Zap,
 } from "lucide-react";
 import type {
-  CostAnalysisResult,
   ProviderId,
   QualityRequirement,
   TaskType,
@@ -29,7 +28,6 @@ interface WorkloadFormProps {
   lines: WorkloadFormLine[];
   onChangeLines: (lines: WorkloadFormLine[]) => void;
   onCalculate: (lines: WorkloadFormLine[]) => void;
-  analysisResult: CostAnalysisResult | null;
   sectionRef?: RefObject<HTMLElement | null>;
 }
 
@@ -37,15 +35,6 @@ interface LineValidationErrors {
   requestsPerMonth?: string;
   avgInputTokens?: string;
   avgOutputTokens?: string;
-}
-
-function formatUsd(amount: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
 }
 
 function validateLine(line: WorkloadFormLine): LineValidationErrors {
@@ -66,7 +55,6 @@ export function WorkloadForm({
   lines,
   onChangeLines,
   onCalculate,
-  analysisResult,
   sectionRef,
 }: WorkloadFormProps) {
   const [validationById, setValidationById] = useState<
@@ -590,85 +578,6 @@ export function WorkloadForm({
           </button>
         </div>
       </form>
-
-      {analysisResult && (
-        <div
-          aria-live="polite"
-          className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/25"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
-              Live Deterministic Cost Preview
-            </h3>
-            <span className="text-xs text-zinc-600 dark:text-zinc-400">
-              Full interactive charts &amp; top-3 model comparisons arrive Day 4
-            </span>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-4">
-            <div className="rounded-lg border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Current monthly spend
-              </p>
-              <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                {formatUsd(analysisResult.headline.currentMonthlySpend)}
-              </p>
-            </div>
-            <div className="rounded-lg border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Optimized monthly spend
-              </p>
-              <p className="mt-1 font-mono text-lg font-semibold text-emerald-700 dark:text-emerald-400">
-                {formatUsd(analysisResult.headline.optimizedMonthlySpend)}
-              </p>
-            </div>
-            <div className="rounded-lg border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Monthly savings
-              </p>
-              <p className="mt-1 font-mono text-lg font-semibold text-emerald-700 dark:text-emerald-400">
-                {formatUsd(analysisResult.headline.totalMonthlySavings)} (
-                {analysisResult.headline.savingsPercent}%)
-              </p>
-            </div>
-            <div className="rounded-lg border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Projected annual savings
-              </p>
-              <p className="mt-1 font-mono text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                {formatUsd(analysisResult.headline.annualSavings)}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {analysisResult.lines.map((line) => (
-              <div
-                key={line.id}
-                className="rounded-lg border border-zinc-200 bg-white p-3.5 text-sm dark:border-zinc-800 dark:bg-zinc-900"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-medium text-zinc-950 dark:text-zinc-50">
-                    {line.name}:{" "}
-                    <span className="font-mono text-xs text-zinc-600 dark:text-zinc-300">
-                      {line.currentModel.displayName} &rarr;{" "}
-                      {line.recommendedModel.displayName}
-                    </span>
-                  </p>
-                  <p className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                    {formatUsd(line.currentMonthlySpend)} &rarr;{" "}
-                    {formatUsd(line.optimizedMonthlySpend)} (saves{" "}
-                    {formatUsd(line.totalMonthlySavings)}/mo)
-                  </p>
-                </div>
-                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                  {line.reason}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 }

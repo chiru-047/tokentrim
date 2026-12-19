@@ -10,6 +10,7 @@ import {
   createDefaultWorkloadLine,
 } from "@/lib/workloads/presets";
 import { PlainEnglishIntake } from "./PlainEnglishIntake";
+import { ResultsDashboard } from "./ResultsDashboard";
 import { WorkloadForm } from "./WorkloadForm";
 
 const STORAGE_KEYS = {
@@ -115,14 +116,17 @@ export function TokenTrimWorkspace() {
   );
   const [analysisResult, setAnalysisResult] =
     useState<CostAnalysisResult | null>(null);
+  const [calculatedLines, setCalculatedLines] = useState<WorkloadFormLine[]>([]);
 
   const manualSectionRef = useRef<HTMLElement | null>(null);
 
   function handleCalculate(targetLines: WorkloadFormLine[]) {
     try {
       setAnalysisResult(calculateWorkloadCost(targetLines));
+      setCalculatedLines(targetLines);
     } catch {
       setAnalysisResult(null);
+      setCalculatedLines([]);
     }
   }
 
@@ -158,9 +162,16 @@ export function TokenTrimWorkspace() {
           updateWorkspaceState((prev) => ({ ...prev, lines }))
         }
         onCalculate={handleCalculate}
-        analysisResult={analysisResult}
         sectionRef={manualSectionRef}
       />
+
+      {analysisResult && (
+        <ResultsDashboard
+          result={analysisResult}
+          lines={calculatedLines.length > 0 ? calculatedLines : state.lines}
+          onRecalculate={handleJumpToManualForm}
+        />
+      )}
     </div>
   );
 }
