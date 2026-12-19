@@ -1,11 +1,11 @@
+import { getSupabaseAdminClient } from "@/lib/db/reports-store";
+
 /**
- * In-memory IP rate limiting and UTC-day LLM spend cap enforcement for /api/intake.
+ * IP rate limiting and UTC-day LLM spend cap enforcement for TokenTrim API routes.
  *
- * NOTE ON SERVERLESS DURABILITY:
- * This Day 3 implementation uses an in-memory SpendCapStore / RateLimitStore
- * backed by a clean async-ready interface. In multi-instance serverless production
- * (Vercel), each warm lambda tracks its own counter until Day 4 wires a durable
- * Postgres/Supabase or Redis store behind this same interface.
+ * When SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are configured, spend caps also
+ * persist to the `intake_daily_spend` table for durable multi-instance enforcement.
+ * Otherwise, it falls back cleanly to the in-memory SpendCapStore for local dev/tests.
  */
 
 export const RATE_LIMIT_MAX_REQUESTS = 10;
@@ -80,19 +80,24 @@ export function extractClientIp(headers: Headers): string {
   return "127.0.0.1";
 }
 
-/** Checks and consumes 1 request slot in a rolling 1-hour window for the given IP. */
+/**
+ * Checks and consumes 1 request slot in a rolling 1-hour window for the given IP
+ * and route namespace (defaults to "intake").
+ */
 export function checkAndConsumeIpRateLimit(
   ip: string,
   nowMs = Date.now(),
+  namespace = "intake",
 ): RateLimitDecision {
+  const bucketKey = `${namespace}:${ip}`;
   const windowStart = nowMs - RATE_LIMIT_WINDOW_MS;
-  const existing = ipTimestamps.get(ip) ?? [];
+  const existing = ipTimestamps.get(bucketKey) ?? [];
   const active = existing.filter((ts) => ts > windowStart);
 
   if (active.length >= RATE_LIMIT_MAX_REQUESTS) {
     const oldest = active[0];
     const retryAfterMs = Math.max(1000, oldest + RATE_LIMIT_WINDOW_MS - nowMs);
-    ipTimestamps.set(ip, active);
+    ipTimestamps.set(bucketKey, active);
     return {
       allowed: false,
       remaining: 0,
@@ -101,7 +106,7 @@ export function checkAndConsumeIpRateLimit(
   }
 
   active.push(nowMs);
-  ipTimestamps.set(ip, active);
+  ipTimestamps.set(bucketKey, active);
   return {
     allowed: true,
     remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - active.length),
@@ -165,9 +170,96 @@ export function reconcileDailySpend(
 ): number {
   const dateKey = getUtcDateKey(nowMs);
   const current = spendCapStore.getSpentForDate(dateKey);
-  const adjusted = Math.max(0, current - reservedUsd + Math.max(0, actualCostUsd));
+  const adjusted = Math.max(
+    0,
+    current - reservedUsd + Math.max(0, actualCostUsd),
+  );
   spendCapStore.setSpentForDate(dateKey, adjusted);
   return adjusted;
+}
+
+/**
+ * Durable Supabase-backed spend reservation via atomic Postgres RPC (`reserve_intake_spend`),
+ * falling back cleanly to the in-memory SpendCapStore when Supabase is unconfigured or unavailable.
+ */
+export async function reserveDailySpendDurable(
+  estimatedCostUsd = DEFAULT_RESERVE_COST_USD,
+  nowMs = Date.now(),
+): Promise<SpendReserveDecision> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    return reserveDailySpend(estimatedCostUsd, nowMs);
+  }
+
+  const dailyCapUsd = getDailySpendCapUsd();
+  const dateKey = getUtcDateKey(nowMs);
+
+  try {
+    const { data, error } = await client.rpc("reserve_intake_spend", {
+      p_utc_day: dateKey,
+      p_reserve: estimatedCostUsd,
+      p_cap: dailyCapUsd,
+    });
+
+    if (error || !data) {
+      return reserveDailySpend(estimatedCostUsd, nowMs);
+    }
+
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | { allowed?: boolean; spent_usd?: number | string }
+      | undefined;
+
+    if (!row || typeof row.allowed !== "boolean") {
+      return reserveDailySpend(estimatedCostUsd, nowMs);
+    }
+
+    const spentTodayUsd = Math.max(0, Number(row.spent_usd ?? 0));
+    spendCapStore.setSpentForDate(dateKey, spentTodayUsd);
+
+    return {
+      allowed: row.allowed,
+      dailyCapUsd,
+      spentTodayUsd,
+      remainingUsd: Math.max(0, dailyCapUsd - spentTodayUsd),
+      reservedUsd: row.allowed ? estimatedCostUsd : 0,
+    };
+  } catch {
+    return reserveDailySpend(estimatedCostUsd, nowMs);
+  }
+}
+
+/**
+ * Reconciles durable Supabase spend counter atomically via `reconcile_intake_spend` RPC,
+ * falling back cleanly to the in-memory SpendCapStore if unavailable.
+ */
+export async function reconcileDailySpendDurable(
+  reservedUsd: number,
+  actualCostUsd: number,
+  nowMs = Date.now(),
+): Promise<number> {
+  const client = getSupabaseAdminClient();
+  if (!client) {
+    return reconcileDailySpend(reservedUsd, actualCostUsd, nowMs);
+  }
+
+  const dateKey = getUtcDateKey(nowMs);
+  try {
+    const { data, error } = await client.rpc("reconcile_intake_spend", {
+      p_utc_day: dateKey,
+      p_reserved: reservedUsd,
+      p_actual: actualCostUsd,
+    });
+
+    if (error || data === null || data === undefined) {
+      return reconcileDailySpend(reservedUsd, actualCostUsd, nowMs);
+    }
+
+    const updatedSpent = Math.max(0, Number(data));
+    spendCapStore.setSpentForDate(dateKey, updatedSpent);
+    return updatedSpent;
+  } catch {
+    return reconcileDailySpend(reservedUsd, actualCostUsd, nowMs);
+  }
 }
 
 /** Replaces the backing spend-cap store (e.g., durable DB adapter or mock in tests). */

@@ -10,8 +10,8 @@ import {
   checkAndConsumeIpRateLimit,
   estimateWorstCaseIntakeCostUsd,
   extractClientIp,
-  reconcileDailySpend,
-  reserveDailySpend,
+  reconcileDailySpendDurable,
+  reserveDailySpendDurable,
 } from "@/lib/security/rate-limit";
 
 function fallbackJson(
@@ -98,7 +98,7 @@ export async function POST(request: Request): Promise<NextResponse<IntakeApiResp
   }
 
   const estimatedReserveUsd = estimateWorstCaseIntakeCostUsd();
-  const spendCheck = reserveDailySpend(estimatedReserveUsd);
+  const spendCheck = await reserveDailySpendDurable(estimatedReserveUsd);
   if (!spendCheck.allowed) {
     return fallbackJson(
       {
@@ -115,7 +115,7 @@ export async function POST(request: Request): Promise<NextResponse<IntakeApiResp
   const outcome = await extractWorkloadWithLlm(parsedInput.data.description);
   if (!outcome.ok) {
     // Release the reserved estimate on failed upstream call
-    reconcileDailySpend(spendCheck.reservedUsd, 0);
+    await reconcileDailySpendDurable(spendCheck.reservedUsd, 0);
     const status = outcome.error === "timeout" ? 504 : 502;
     return fallbackJson(
       {
@@ -128,7 +128,7 @@ export async function POST(request: Request): Promise<NextResponse<IntakeApiResp
     );
   }
 
-  const updatedSpent = reconcileDailySpend(
+  const updatedSpent = await reconcileDailySpendDurable(
     spendCheck.reservedUsd,
     outcome.actualCostUsd,
   );
