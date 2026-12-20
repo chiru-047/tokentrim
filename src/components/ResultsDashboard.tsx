@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   BarChart3,
@@ -8,34 +8,29 @@ import {
   RotateCcw,
   TrendingDown,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import type { CostAnalysisResult, QualityTier } from "@/lib/cost-engine";
 import { classifySavingsTier } from "@/lib/results/tiers";
 import type { WorkloadFormLine } from "@/lib/workloads/presets";
+import type { LeverChartDatum } from "./LeverBreakdownChart";
 import { LeadCaptureForm } from "./LeadCaptureForm";
+
+const LazyLeverBreakdownChart = dynamic(
+  () =>
+    import("./LeverBreakdownChart").then((mod) => mod.LeverBreakdownChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-zinc-200 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+        Loading savings chart...
+      </div>
+    ),
+  },
+);
 
 interface ResultsDashboardProps {
   result: CostAnalysisResult;
   lines: WorkloadFormLine[];
   onRecalculate: () => void;
-}
-
-const emptySubscribe = () => () => {};
-function useIsClient(): boolean {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
 }
 
 function formatUsd(amount: number): string {
@@ -62,11 +57,10 @@ export function ResultsDashboard({
   lines,
   onRecalculate,
 }: ResultsDashboardProps) {
-  const isClient = useIsClient();
   const { headline, leverSavings } = result;
   const tierInfo = classifySavingsTier(headline.totalMonthlySavings);
 
-  const leverData = [
+  const leverData: LeverChartDatum[] = [
     {
       name: "1. Downgrade",
       fullLabel: "Model Downgrade",
@@ -174,7 +168,7 @@ export function ResultsDashboard({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-300 bg-emerald-600 p-5 text-white shadow-xs dark:border-emerald-700 dark:bg-emerald-700">
+        <div className="rounded-2xl border border-emerald-700 bg-emerald-700 p-5 text-white shadow-xs dark:border-emerald-600 dark:bg-emerald-800">
           <p className="text-xs font-medium uppercase tracking-wider text-emerald-100">
             Projected Annual Savings
           </p>
@@ -213,45 +207,7 @@ export function ResultsDashboard({
         </p>
 
         <div className="mt-5 h-64 w-full min-w-0">
-          {isClient ? (
-            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-              <BarChart
-                data={leverData}
-                margin={{ top: 10, right: 16, left: 8, bottom: 8 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e4e4e7" />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 12, fill: "#52525b" }}
-                  axisLine={{ stroke: "#d4d4d8" }}
-                />
-                <YAxis
-                  tickFormatter={(v: number) => `$${v}`}
-                  tick={{ fontSize: 12, fill: "#52525b" }}
-                  axisLine={{ stroke: "#d4d4d8" }}
-                />
-                <Tooltip
-                  formatter={(value) => [
-                    formatUsd(Number(value ?? 0)),
-                    "Monthly Savings",
-                  ]}
-                  labelFormatter={(label) => {
-                    const found = leverData.find((d) => d.name === label);
-                    return found ? found.fullLabel : String(label);
-                  }}
-                />
-                <Bar dataKey="savings" radius={[6, 6, 0, 0]}>
-                  {leverData.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-zinc-200 text-xs text-zinc-500">
-              Loading savings chart...
-            </div>
-          )}
+          <LazyLeverBreakdownChart data={leverData} />
         </div>
 
         {/* Accessible breakdown summary & screen-reader table */}

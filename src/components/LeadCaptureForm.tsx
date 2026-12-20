@@ -187,7 +187,7 @@ export function LeadCaptureForm({ tierInfo, lines }: LeadCaptureFormProps) {
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Link
               href={success.reportUrl}
-              className="inline-flex items-center rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-700"
+              className="inline-flex items-center rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-800"
             >
               Open saved report ({success.reportUrl})
             </Link>
@@ -329,7 +329,7 @@ export function LeadCaptureForm({ tierInfo, lines }: LeadCaptureFormProps) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-600"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-700"
             >
               {isSubmitting ? (
                 <>

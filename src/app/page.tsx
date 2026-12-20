@@ -15,7 +15,7 @@ export default function Home() {
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
             <span
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-700 text-white"
               aria-hidden="true"
             >
               <Calculator className="h-5 w-5" />
