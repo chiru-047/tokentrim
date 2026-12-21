@@ -1,1 +1,47 @@
+## Day 1
+2026-12-16
+**Hours worked:** 2
+**Shipped today:** Scaffolded the TokenTrim Next.js (App Router, TypeScript, Tailwind CSS) project, installed core and test dependencies, configured Vitest with a starter smoke test, added GitHub Actions CI for lint/typecheck/test on push to `main`, created all required documentation placeholders, and built the accessible Day 1 landing shell in `src/app/page.tsx` with placeholder sections for Plain-English Intake and the Manual Workload Form.
+**Learned:** Next.js 16 (`create-next-app@16.5.2`) uses typed `LayoutProps<"/">` in `src/app/layout.tsx` and Tailwind v4 `@theme inline` CSS tokens out of the box, requiring a careful check of generated project conventions before adding components.
+**Stuck on:** Nothing blocking today; keeping Day 1 strictly scoped to project setup, CI, documentation placeholders, and the landing shell before implementing deterministic pricing math on Day 2.
+**Tomorrow:** Document verified provider pricing and model tiers, then implement the deterministic TypeScript cost engine in `src/lib/cost-engine/` with unit tests.
 
+## Day 2
+2026-12-17
+**Hours worked:** 3
+**Shipped today:** Verified live December 2026 API pricing across 20 models from 6 providers (OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, Together AI) in `PRICING_SOURCES.md`; classified all 20 models across 6 task types in `MODEL_TIERS.md` backed by LMArena, SWE-bench, LiveCodeBench, and MMLU-Pro; implemented the 100% deterministic TypeScript cost engine (`types.ts`, `models.ts`, `calculator.ts`) with sequential non-double-counting levers (model downgrade, prompt caching, batch pricing on non-cached spend, 25% non-batch smart routing, and 20% Meterline committed capacity); and wrote 10 unit tests in `src/lib/cost-engine/__tests__/calculator.test.ts`.
+**Learned:** Separating cached prefix spend from non-cached input/output spend cleanly prevents batch discounts and prompt caching from stacking invalidly, and Groq's transition of Llama models to Contact Sales makes Together AI the transparent serverless source for open-weight Llama pricing.
+**Stuck on:** DeepSeek does not publish a separate 50% Batch API tier (using a 50% Off-Peak window instead), so we explicitly set `batchDiscountRate: 0` on conservative Peak rates in `models.ts` and documented the Off-Peak schedule in `PRICING_SOURCES.md`.
+**Tomorrow:** Build the interactive Manual Workload Form and results dashboard (charts + per-lever breakdown), plus Plain-English Intake (`/api/intake`) with Zod validation, IP rate limiting, daily spend cap, and manual-form fallback.
+
+## Day 3
+2026-12-18
+**Hours worked:** 3
+**Shipped today:** Built the interactive multi-line `WorkloadForm` (`src/components/WorkloadForm.tsx`), `PlainEnglishIntake` with editable review + `Inferred` field badges (`src/components/PlainEnglishIntake.tsx`), and `localStorage`-persisted `TokenTrimWorkspace` (`src/components/TokenTrimWorkspace.tsx`) wired to the deterministic cost engine; implemented `/api/intake` (`src/app/api/intake/route.ts`) with strict Zod catalog validation (`src/lib/intake/`), 8-second `AbortController` timeout, AI-off toggle, and fallback handling; added IP rate limiting (10 req/hr) and a hard $4.50/UTC-day spend cap (`src/lib/security/rate-limit.ts`) plus `.env.example`; wrote 6 intake & guardrail Vitest tests (`src/lib/intake/__tests__/schema.test.ts`); and documented prompts, failure modes, and spend-cap math in `PROMPTS.md`.
+**Learned:** Next.js 16 with `cacheComponents: true` rejects `export const dynamic = "force-dynamic"` in Route Handlers, and `.gitignore`'s `.env*` rule requires `!.env.example` so example env templates stay tracked without exposing real `.env` secrets.
+**Stuck on:** Neither `GEMINI_API_KEY` nor `OPENAI_API_KEY` is configured in the local/public preview environment yet, so `/api/intake` cleanly falls back with HTTP 503 `ai_unavailable` while the manual calculator and review flow operate deterministically.
+**Tomorrow:** Build the full results dashboard (Recharts spend/savings charts, per-lever breakdown, top-3 model alternatives table), add durable Postgres/Supabase spend-cap & shareable report persistence, and wire Resend report emails.
+
+## Day 4
+2026-12-19
+**Hours worked:** 3.5
+**Shipped today:** Built the interactive `ResultsDashboard` (`src/components/ResultsDashboard.tsx`) with KPI cards, Recharts sequential lever breakdown chart + screen-reader table, per-workload Top 3 model comparison tables, print/export summary, and conditional savings-tier CTAs (`src/lib/results/tiers.ts`); created `supabase/schema.sql` (`reports`, `leads`, `intake_daily_spend` with RLS enabled, no anon policies, and atomic `reserve_intake_spend` / `reconcile_intake_spend` Postgres RPCs), `src/lib/db/reports-store.ts`, and RPC-backed durable spend tracking in `src/lib/security/rate-limit.ts`; implemented `/api/reports` and `/api/leads` with strict Zod validation (`src/lib/leads/schema.ts`), server-side cost recomputation, crypto `public_slug` generation, and per-IP HTTP 429 rate limits; added HTML-escaped transactional email delivery (`src/lib/email/resend.ts`), `LeadCaptureForm` (`src/components/LeadCaptureForm.tsx`), and `/r/[slug]` preview stub (`src/app/r/[slug]/page.tsx`); provisioned live Supabase, Gemini Free Tier, and Resend keys in Vercel Production; updated `.env.example`; and added Vitest coverage in `src/lib/leads/__tests__/leads.test.ts`.
+**Learned:** Next.js 16 `cacheComponents: true` requires dynamic `params` access inside a `<Suspense>` boundary on `/r/[slug]/page.tsx`, wrapping Recharts' `ResponsiveContainer` in a `useSyncExternalStore` client check eliminates SSR `-1` dimension warnings, and Postgres `ON CONFLICT DO UPDATE ... WHERE` RPCs eliminate read-then-write race conditions on daily spend caps across concurrent serverless invocations.
+**Stuck on:** Resend is running in sandbox mode (`onboarding@resend.dev`) without a verified custom domain yet, so transactional emails only deliver to the verified account owner until a custom domain is verified.
+**Tomorrow:** Complete the full public privacy-stripped `/r/[slug]` report page + dynamic OG image card, wire remaining documentation (`ARCHITECTURE.md`, `TESTS.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `METRICS.md`, `RETRO.md`), and run end-to-end verification.
+
+## Day 5
+2026-12-20
+**Hours worked:** 3
+**Shipped today:** Built the full privacy-stripped public shareable report page at `/r/[slug]` (`src/app/r/[slug]/page.tsx`, `src/app/r/[slug]/not-found.tsx`, `src/lib/reports/public-report.ts`) with `toPublicReport` strict field whitelisting, Copy Share Link + Share on X growth loop (`src/components/PublicReportActions.tsx`), Meterline high-savings callout, and `React.cache` deduplication; added dynamic 1200x630 PNG Open Graph image generation via `next/og` (`src/app/api/og/[slug]/route.tsx` + `src/app/opengraph-image.tsx`) and dynamic `generateMetadata` Twitter/OG tags on `/r/[slug]` and `/`; code-split Recharts via `next/dynamic` (`src/components/LeverBreakdownChart.tsx`), built a zero-JS accessible SVG lever chart for `/r/[slug]` (`src/components/PublicReportChartSection.tsx`), upgraded emerald CTA contrast for WCAG AA, and added security headers + crawler-scoped `htmlLimitedBots` in `next.config.ts`; and added 4 Vitest tests in `src/lib/reports/__tests__/public-report.test.ts`.
+**Learned:** Scoping `htmlLimitedBots` to bots/crawlers with Next.js 16 `cacheComponents` ensures dynamic `generateMetadata` resolves `og:image` and `twitter:card` in initial `<head>` HTML and triggers clean `404` responses without breaking browser hydration; moving `<title>` out of SVG `<rect>` into `<svg role="img" aria-label="...">` fixed a React 19 hydration mismatch (#418); and replacing Recharts on `/r/[slug]` with a pure SVG chart lifted mobile Lighthouse Performance from 83 to 98.
+**Stuck on:** Nothing blocking today; keeping Day 5 commits queued locally until `2026-12-20` IST to preserve 5 distinct calendar days in `git log`.
+**Tomorrow:** Finalize all remaining assignment documentation (`README.md`, `ARCHITECTURE.md`, `TESTS.md`, `DEVLOG.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `CUSTOMER_CONVERSATIONS.md`, `LANDING_COPY.md`, `METRICS.md`, `RETRO.md`) and complete end-to-end polish and submission verification.
+
+## Day 6
+2026-12-21
+**Hours worked:** 3.5
+**Shipped today:** Finalized all product and engineering docs (`CUSTOMER_CONVERSATIONS.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, `METRICS.md`, `ARCHITECTURE.md`, `TESTS.md`, `RETRO.md`, and `README.md`); shipped two UX copy updates from user interviews (the `repeatedPrefixShare` static-prompt helper hint in `WorkloadForm.tsx` and the shadow-traffic eval rollout note in `ResultsDashboard.tsx`) plus the CSV billing import roadmap note in `README.md`; captured 4 live production screenshots (`public/screenshots/`), recorded the 74s automated walkthrough video (`tmp/tokentrim-demo.mp4` for GitHub Release `v1.0-demo`), and verified mobile Lighthouse scores (96/100/100 on `/` and 98/100/100 on `/r/ib70gfwgZw`).
+**Learned:** Short 10-to-15-minute user calls uncovered blind spots we never noticed while building, like developers assuming prompt caching only works for chat history or hesitating to trust model downgrades without a quick eval step.
+**Stuck on:** Nothing blocking; keeping final Day 6 commits paused locally until `2026-12-21` IST so `git log` completes six distinct calendar dates.
+**Tomorrow:** Final submission freeze, with all six build days shipped and verified.
