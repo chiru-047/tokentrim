@@ -496,6 +496,7 @@ export function WorkloadForm({
                       min={0}
                       max={100}
                       value={prefixPct}
+                      aria-describedby={`line-prefix-help-${line.id}`}
                       onChange={(e) =>
                         updateLine(
                           line.id,
@@ -505,6 +506,13 @@ export function WorkloadForm({
                       }
                       className="w-full accent-emerald-600"
                     />
+                    <p
+                      id={`line-prefix-help-${line.id}`}
+                      className="text-[11px] leading-4 text-zinc-600 dark:text-zinc-400"
+                    >
+                      Includes static system prompts, instructions, and tool
+                      schemas sent at the start of each request.
+                    </p>
                   </div>
 
                   <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">

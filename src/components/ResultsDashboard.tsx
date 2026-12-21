@@ -248,9 +248,15 @@ export function ResultsDashboard({
 
       {/* Per-Line Breakdown & Top 3 Model Options */}
       <div className="space-y-5">
-        <h3 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-          Per-Workload Breakdown &amp; Top 3 Alternatives
-        </h3>
+        <div className="space-y-1">
+          <h3 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Per-Workload Breakdown &amp; Top 3 Alternatives
+          </h3>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            Before switching production traffic, test any recommended downgrade
+            on a small shadow-traffic eval set.
+          </p>
+        </div>
 
         {result.lines.map((line) => (
           <article
